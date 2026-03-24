@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScrollnScreenshot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0a0e17; --card:rgba(17,24,39,.82); --panel:#111827; --panel-soft:rgba(15,23,42,.82); --border:rgba(75,85,99,.45); --text:#f3f4f6; --muted:#9ca3af; --accent:#6366f1; --accent-2:#8b5cf6; --success:#10b981; --error:#ef4444; --shadow:0 16px 40px rgba(15,23,42,.34); --shadow-soft:0 10px 24px rgba(99,102,241,.22); }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:"Inter",-apple-system,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+        body::before { content:""; position:fixed; inset:0; background:radial-gradient(circle at top left, rgba(99,102,241,.12), transparent 35%), radial-gradient(circle at bottom right, rgba(16,185,129,.08), transparent 30%); pointer-events:none; }
+        .container { position:relative; z-index:1; max-width:980px; margin:0 auto; padding:2rem 1rem 3rem; }
+        .header { text-align:center; margin-bottom:1.75rem; }
+        .header h1 { font-size:clamp(1.9rem,3vw,2.6rem); background:linear-gradient(135deg,#818cf8,#34d399); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:.45rem; }
+        .header p,.supporting,.item-subtitle,.empty-state,.progress-header,.status-chip,.form-group label { color:var(--muted); }
+        .status-bar,.tabs,.button-row,.progress-header,.list-item { display:flex; align-items:center; }
+        .status-bar { gap:.75rem; flex-wrap:wrap; margin-bottom:1.35rem; }
+        .status-chip { gap:.55rem; padding:.6rem 1rem; border:1px solid var(--border); border-radius:999px; background:var(--card); font-size:.84rem; }
+        .status-dot { width:8px; height:8px; border-radius:50%; background:#6b7280; }
+        .status-dot.online { background:var(--success); } .status-dot.offline { background:var(--error); }
+        .tabs { gap:.35rem; padding:4px; border:1px solid var(--border); border-radius:14px; background:var(--panel); margin-bottom:1.35rem; }
+        .tab { flex:1; border:none; border-radius:10px; padding:.88rem 1rem; background:transparent; color:var(--muted); font:600 .9rem inherit; cursor:pointer; }
+        .tab.active { background:linear-gradient(135deg,var(--accent),#4f46e5); color:white; }
+        .panel { display:none; } .panel.active { display:block; }
+        .card { background:linear-gradient(180deg, rgba(17,24,39,.92), rgba(15,23,42,.84)); border:1px solid var(--border); border-radius:18px; padding:1.5rem; margin-bottom:1.15rem; box-shadow:var(--shadow); }
+        .card-title { font-size:1rem; font-weight:600; margin-bottom:1rem; }
+        .supporting { font-size:.85rem; line-height:1.6; margin-bottom:1rem; }
+        .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem; margin-bottom:1rem; }
+        .form-group label { display:block; font-size:.8rem; margin-bottom:.35rem; font-weight:600; }
+        input,select { width:100%; background:var(--panel); border:1px solid var(--border); border-radius:12px; color:var(--text); padding:.72rem .85rem; font:inherit; outline:none; }
+        .file-input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+        .upload-shell { display:flex; gap:.7rem; align-items:center; flex-wrap:wrap; }
+        .upload-trigger,.action-link { display:inline-flex; align-items:center; justify-content:center; border-radius:12px; text-decoration:none; font:600 .82rem inherit; letter-spacing:.01em; }
+        .upload-trigger { border:none; padding:.8rem 1rem; min-width:138px; color:white; cursor:pointer; background:linear-gradient(135deg,var(--accent),var(--accent-2)); box-shadow:var(--shadow-soft); }
+        .file-chip { flex:1; min-width:180px; padding:.82rem .95rem; border-radius:12px; border:1px solid rgba(129,140,248,.24); background:linear-gradient(180deg, rgba(17,24,39,.95), rgba(15,23,42,.92)); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .button-row { gap:.7rem; flex-wrap:wrap; margin-top:.75rem; }
+        .btn { border:none; border-radius:12px; padding:.8rem 1.2rem; font:600 .88rem inherit; cursor:pointer; box-shadow:var(--shadow-soft); letter-spacing:.01em; }
+        .btn:disabled { opacity:.5; cursor:not-allowed; }
+        .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:white; }
+        .btn-success { background:linear-gradient(135deg,var(--success),#059669); color:white; }
+        .btn-secondary { background:linear-gradient(180deg, rgba(30,41,59,.96), rgba(15,23,42,.92)); color:var(--text); border:1px solid rgba(129,140,248,.2); }
+        .progress-container { display:none; margin-top:1rem; } .progress-container.active,.log.active { display:block; }
+        .progress-header { justify-content:space-between; font-size:.82rem; margin-bottom:.45rem; }
+        .progress-bar-bg { height:7px; background:var(--panel); border-radius:999px; overflow:hidden; }
+        .progress-bar { width:0; height:100%; background:linear-gradient(90deg,var(--accent),var(--success)); transition:width .25s ease; }
+        .log { display:none; margin-top:1rem; padding:1rem; border-radius:12px; background:rgba(0,0,0,.28); font: .78rem/1.6 "Cascadia Code","Fira Code",monospace; max-height:260px; overflow-y:auto; }
+        .log-line.info { color:#a5b4fc; } .log-line.success { color:#10b981; } .log-line.error { color:#fca5a5; }
+        .list-shell { border:1px solid var(--border); border-radius:14px; overflow:hidden; background:rgba(10,14,23,.3); }
+        .list-item { justify-content:space-between; gap:1rem; padding:.95rem 1rem; border-bottom:1px solid rgba(75,85,99,.2); cursor:pointer; }
+        .list-item:last-child { border-bottom:none; } .list-item.selected { background:rgba(99,102,241,.16); outline:1px solid rgba(99,102,241,.45); }
+        .item-name { font-size:.9rem; font-weight:600; margin-bottom:.25rem; }
+        .item-subtitle { font-size:.78rem; }
+        .item-meta { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
+        .item-actions { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; justify-content:flex-end; }
+        .badge-row { display:flex; gap:.45rem; flex-wrap:wrap; justify-content:flex-end; }
+        .badge { padding:.2rem .55rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+        .badge-pages { color:#a5b4fc; background:rgba(99,102,241,.16); } .badge-md { color:#10b981; background:rgba(16,185,129,.16); } .badge-size { color:#fbbf24; background:rgba(245,158,11,.16); }
+        .action-link { padding:.68rem .9rem; color:white; background:linear-gradient(135deg, rgba(99,102,241,.92), rgba(59,130,246,.92)); box-shadow:0 8px 18px rgba(59,130,246,.18); }
+        .empty-state { padding:2rem 1rem; text-align:center; font-size:.9rem; }
+        code { background:var(--panel); border-radius:6px; padding:.15rem .4rem; }
+        @media (max-width:720px){ .container{padding:1rem .8rem 2rem;} .tabs,.list-item{flex-direction:column; align-items:stretch;} .badge-row,.item-actions{justify-content:flex-start;} .upload-shell{align-items:stretch;} .upload-trigger{width:100%;} }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ScrollnScreenshot</h1>
+            <p>Capture, split, upload, and OCR books into structured Markdown.</p>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-chip"><div class="status-dot" id="serverDot"></div><span id="serverStatus">Checking OCR server...</span></div>
+            <div class="status-chip"><span id="bookCount">0 books</span></div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="capture">Screen Capture</button>
+            <button class="tab" data-tab="pdf">PDF Processing</button>
+            <button class="tab" data-tab="ocr">OCR to Markdown</button>
+        </div>
+
+        <div class="panel active" id="panel-capture">
+            <div class="card">
+                <div class="card-title">Screen Capture Settings</div>
+                <div class="form-grid">
+                    <div class="form-group"><label for="captureBookName">Book Name</label><input type="text" id="captureBookName" placeholder="Example Book Title"></div>
+                    <div class="form-group"><label for="captureMonitor">Monitor</label><select id="captureMonitor"></select></div>
+                    <div class="form-group"><label for="captureDelay">Scroll Delay (seconds)</label><input type="number" id="captureDelay" value="1.5" step="0.1" min="0.5"></div>
+                    <div class="form-group"><label for="captureMaxPages">Max Pages</label><input type="number" id="captureMaxPages" value="500" min="1"></div>
+                </div>
+                <p class="supporting">The capture flow still runs through <code>scroll_and_capture.py</code>; this UI only helps you pick the settings.</p>
+                <div class="button-row"><button class="btn btn-primary" id="btnStartCapture">Start Capture</button></div>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-pdf">
+            <div class="card">
+                <div class="card-title">Upload and Process PDFs</div>
+                <p class="supporting">Upload one PDF, then choose either <code>Split Only</code> or the direct <code>PDF -&gt; Markdown</code> pipeline. Uploaded PDFs stay in the list for re-runs.</p>
+                <div class="form-grid">
+                    <div class="form-group"><label for="pdfUploadInput">PDF File</label><input type="file" id="pdfUploadInput" class="file-input" accept=".pdf,application/pdf"><div class="upload-shell"><button class="upload-trigger" id="btnChoosePdf" type="button">Choose PDF</button><div class="file-chip" id="pdfUploadName">No file selected</div></div></div>
+                    <div class="form-group"><label for="pdfDpi">Render DPI</label><input type="number" id="pdfDpi" value="300" min="72" max="600" step="12"></div>
+                </div>
+                <div class="button-row">
+                    <button class="btn btn-primary" id="btnUploadPdf">Upload PDF</button>
+                    <button class="btn btn-secondary" id="btnRefreshPdfs">Refresh</button>
+                    <button class="btn btn-secondary" id="btnSplitPdf" disabled>Split Only</button>
+                    <button class="btn btn-success" id="btnPdfToMarkdown" disabled>PDF to Markdown</button>
+                </div>
+                <div style="margin-top:1.15rem;">
+                    <div class="card-title" style="margin-bottom:.7rem;font-size:.9rem;">Stored PDFs</div>
+                    <div id="pdfList"></div>
+                </div>
+                <div class="progress-container" id="pdfProgress"><div class="progress-header"><span id="pdfProgressLabel">Waiting...</span><span id="pdfProgressCount">0 / 0</span></div><div class="progress-bar-bg"><div class="progress-bar" id="pdfProgressBar"></div></div></div>
+                <div class="log" id="pdfLog"></div>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-ocr">
+            <div class="card">
+                <div class="card-title">OCR Existing Book Folders</div>
+                <p class="supporting">Use this when you already have page images in <code>output/&lt;book_name&gt;/</code>, usually from screen capture or a split-only run.</p>
+                <div id="bookList"></div>
+                <div class="button-row" style="margin-top:1rem;"><button class="btn btn-success" id="btnRunOcr" disabled>Run OCR</button><button class="btn btn-secondary" id="btnRefreshBooks">Refresh</button></div>
+                <div class="progress-container" id="ocrProgress"><div class="progress-header"><span id="ocrProgressLabel">Waiting...</span><span id="ocrProgressCount">0 / 0</span></div><div class="progress-bar-bg"><div class="progress-bar" id="ocrProgressBar"></div></div></div>
+                <div class="log" id="ocrLog"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const state = { selectedBook: null, selectedPdf: null, pdfBusy: false, ocrBusy: false };
+        const $ = id => document.getElementById(id);
+        const esc = value => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        const addLog = (el, message, type="") => { el.classList.add("active"); const line = document.createElement("div"); line.className = `log-line ${type}`.trim(); line.textContent = message; el.appendChild(line); el.scrollTop = el.scrollHeight; };
+        const setSelectedFileName = name => { $("pdfUploadName").textContent = name || "No file selected"; };
+        const readJson = async response => { try { return await response.json(); } catch { return {}; } };
+        async function readSseStream(response, onMessage) {
+            if (!response.ok) { const data = await readJson(response); throw new Error(data.error || `Request failed (${response.status})`); }
+            const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
+            while (true) { const { done, value } = await reader.read(); if (done) break; buffer += decoder.decode(value, { stream: true }); const chunks = buffer.split("\n\n"); buffer = chunks.pop(); for (const chunk of chunks) { if (chunk.startsWith("data: ")) onMessage(JSON.parse(chunk.slice(6))); } }
+        }
+        function resetProgress(progressId, barId, labelId, countId, label) { $(progressId).classList.add("active"); $(barId).style.width = "0%"; $(labelId).textContent = label; $(countId).textContent = "0 / 0"; }
+        function updatePdfButtons() { const disabled = !state.selectedPdf || state.pdfBusy; $("btnSplitPdf").disabled = disabled; $("btnPdfToMarkdown").disabled = disabled; $("btnUploadPdf").disabled = state.pdfBusy; $("btnRefreshPdfs").disabled = state.pdfBusy; }
+        function updateOcrButtons() { $("btnRunOcr").disabled = !state.selectedBook || state.ocrBusy; $("btnRefreshBooks").disabled = state.ocrBusy; }
+        function selectPdf(name) { state.selectedPdf = name; document.querySelectorAll("#pdfList .list-item").forEach(item => item.classList.toggle("selected", item.dataset.name === name)); updatePdfButtons(); }
+        function selectBook(name) { state.selectedBook = name; document.querySelectorAll("#bookList .list-item").forEach(item => item.classList.toggle("selected", item.dataset.name === name)); updateOcrButtons(); }
+        function renderPdfList(pdfs, autoSelectName=null) {
+            if (!pdfs.length) { $("pdfList").innerHTML = '<div class="empty-state">No PDFs uploaded yet.</div>'; state.selectedPdf = null; updatePdfButtons(); return; }
+            $("pdfList").innerHTML = `<div class="list-shell">${pdfs.map(pdf => `<div class="list-item" data-name="${esc(pdf.name)}"><div><div class="item-name">${esc(pdf.name)}</div><div class="item-subtitle">book folder: ${esc(pdf.book_name)}</div></div><div class="item-actions"><div class="badge-row"><span class="badge badge-size">${esc(pdf.size_mb)} MB</span>${pdf.has_pages ? '<span class="badge badge-pages">pages</span>' : ''}${pdf.has_md ? '<span class="badge badge-md">markdown</span>' : ''}</div>${pdf.markdown_url ? `<a class="action-link" href="${esc(pdf.markdown_url)}" onclick="event.stopPropagation()">Download MD</a>` : ''}</div></div>`).join("")}</div>`;
+            document.querySelectorAll("#pdfList .list-item").forEach(item => item.addEventListener("click", () => selectPdf(item.dataset.name)));
+            if (autoSelectName && pdfs.some(pdf => pdf.name === autoSelectName)) { selectPdf(autoSelectName); return; }
+            if (state.selectedPdf && pdfs.some(pdf => pdf.name === state.selectedPdf)) { selectPdf(state.selectedPdf); return; }
+            state.selectedPdf = null; updatePdfButtons();
+        }
+        function renderBookList(books) {
+            $("bookCount").textContent = `${books.length} book${books.length === 1 ? "" : "s"}`;
+            if (!books.length) { $("bookList").innerHTML = '<div class="empty-state">No book folders found. Capture pages or process a PDF first.</div>'; state.selectedBook = null; updateOcrButtons(); return; }
+            $("bookList").innerHTML = `<div class="list-shell">${books.map(book => `<div class="list-item" data-name="${esc(book.name)}"><div><div class="item-name">${esc(book.name)}</div><div class="item-subtitle">${book.pages} page image${book.pages === 1 ? "" : "s"}</div></div><div class="item-actions"><div class="badge-row"><span class="badge badge-pages">${book.pages} pages</span>${book.has_md ? '<span class="badge badge-md">markdown</span>' : ''}</div>${book.markdown_url ? `<a class="action-link" href="${esc(book.markdown_url)}" onclick="event.stopPropagation()">Download MD</a>` : ''}</div></div>`).join("")}</div>`;
+            document.querySelectorAll("#bookList .list-item").forEach(item => item.addEventListener("click", () => selectBook(item.dataset.name)));
+            if (state.selectedBook && books.some(book => book.name === state.selectedBook)) { selectBook(state.selectedBook); return; }
+            state.selectedBook = null; updateOcrButtons();
+        }
+        async function checkServer() {
+            try { const response = await fetch("/api/check-server"); const data = await readJson(response); if (response.ok && data.status === "ok") { $("serverDot").className = "status-dot online"; $("serverStatus").textContent = `OCR server online (${data.server_url})`; } else { $("serverDot").className = "status-dot offline"; $("serverStatus").textContent = "OCR server offline"; } }
+            catch { $("serverDot").className = "status-dot offline"; $("serverStatus").textContent = "OCR server unreachable"; }
+        }
+        async function loadMonitors() {
+            try { const response = await fetch("/api/monitors"); const monitors = await response.json(); $("captureMonitor").innerHTML = ""; monitors.forEach(monitor => { if (monitor.index === 0) return; const option = document.createElement("option"); option.value = monitor.index; option.textContent = `${monitor.label} (${monitor.width}x${monitor.height})`; $("captureMonitor").appendChild(option); }); if (monitors.length > 2) $("captureMonitor").value = "2"; }
+            catch (error) { console.error("Failed to load monitors:", error); }
+        }
+        async function loadBooks() { renderBookList(await (await fetch("/api/books")).json()); }
+        async function loadPdfs(autoSelectName=null) { renderPdfList(await (await fetch("/api/pdfs")).json(), autoSelectName); }
+        async function uploadPdf() {
+            const file = $("pdfUploadInput").files[0]; const logEl = $("pdfLog"); if (!file) { alert("Choose a PDF file first."); return; }
+            state.pdfBusy = true; updatePdfButtons(); logEl.innerHTML = ""; addLog(logEl, `Uploading ${file.name}...`, "info");
+            try { const formData = new FormData(); formData.append("file", file); const response = await fetch("/api/pdfs/upload", { method: "POST", body: formData }); const data = await readJson(response); if (!response.ok) throw new Error(data.error || `Upload failed (${response.status})`); addLog(logEl, `Uploaded ${data.pdf.name}`, "success"); $("pdfUploadInput").value = ""; setSelectedFileName(""); await loadPdfs(data.pdf.name); }
+            catch (error) { addLog(logEl, `Upload error: ${error.message}`, "error"); }
+            finally { state.pdfBusy = false; updatePdfButtons(); }
+        }
+        async function runSplitOnly() {
+            if (!state.selectedPdf) return;
+            const dpi = parseInt($("pdfDpi").value, 10) || 300; const logEl = $("pdfLog"); state.pdfBusy = true; updatePdfButtons(); resetProgress("pdfProgress", "pdfProgressBar", "pdfProgressLabel", "pdfProgressCount", "Preparing split..."); logEl.innerHTML = ""; addLog(logEl, `Starting split for ${state.selectedPdf}`, "info");
+            try { const response = await fetch("/api/split-pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pdf_name: state.selectedPdf, dpi }) });
+                await readSseStream(response, data => { if (data.type === "start") { $("pdfProgressLabel").textContent = `Splitting ${data.book}`; $("pdfProgressCount").textContent = `0 / ${data.total}`; } else if (data.type === "split_progress") { $("pdfProgressBar").style.width = `${Math.round((data.current / data.total) * 100)}%`; $("pdfProgressLabel").textContent = `Rendering page ${data.current}`; $("pdfProgressCount").textContent = `${data.current} / ${data.total}`; } else if (data.type === "done") { $("pdfProgressBar").style.width = "100%"; $("pdfProgressLabel").textContent = "Split complete"; addLog(logEl, `Split complete for ${data.book}`, "success"); } else if (data.type === "error") { addLog(logEl, `Split error: ${data.message}`, "error"); } });
+                await loadBooks(); await loadPdfs(state.selectedPdf); }
+            catch (error) { addLog(logEl, `Split error: ${error.message}`, "error"); }
+            finally { state.pdfBusy = false; updatePdfButtons(); }
+        }
+        async function runPdfToMarkdown() {
+            if (!state.selectedPdf) return;
+            const dpi = parseInt($("pdfDpi").value, 10) || 300; const logEl = $("pdfLog"); state.pdfBusy = true; updatePdfButtons(); resetProgress("pdfProgress", "pdfProgressBar", "pdfProgressLabel", "pdfProgressCount", "Preparing PDF pipeline..."); logEl.innerHTML = ""; addLog(logEl, `Starting PDF to Markdown for ${state.selectedPdf}`, "info");
+            try { const response = await fetch("/api/pdf-to-markdown", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pdf_name: state.selectedPdf, dpi }) });
+                await readSseStream(response, data => {
+                    if (data.type === "start") { $("pdfProgressLabel").textContent = `Queued ${data.book}`; $("pdfProgressCount").textContent = `0 / ${data.total}`; }
+                    else if (data.type === "stage") { $("pdfProgressLabel").textContent = data.label; addLog(logEl, `Stage: ${data.stage}`, "info"); }
+                    else if (data.type === "split_progress") { $("pdfProgressBar").style.width = `${Math.round((data.current / data.total) * 50)}%`; $("pdfProgressLabel").textContent = `Splitting page ${data.current}`; $("pdfProgressCount").textContent = `split ${data.current} / ${data.total}`; }
+                    else if (data.type === "ocr_processing") { $("pdfProgressLabel").textContent = `OCR ${data.page}`; $("pdfProgressCount").textContent = `ocr ${data.current} / ${data.total}`; }
+                    else if (data.type === "ocr_progress") { $("pdfProgressBar").style.width = `${50 + Math.round((data.current / data.total) * 50)}%`; addLog(logEl, `OCR page ${data.current}/${data.total} done (${data.elapsed}s)`, ""); }
+                    else if (data.type === "error") { addLog(logEl, `${data.stage || "pipeline"} error: ${data.message}`, "error"); }
+                    else if (data.type === "done") { $("pdfProgressBar").style.width = "100%"; $("pdfProgressLabel").textContent = "Markdown ready"; $("pdfProgressCount").textContent = `${data.total} / ${data.total}`; addLog(logEl, `Saved Markdown: ${data.output}`, "success"); addLog(logEl, "Use Download MD from the list to save the file.", "info"); }
+                });
+                await loadBooks(); await loadPdfs(state.selectedPdf); }
+            catch (error) { addLog(logEl, `Pipeline error: ${error.message}`, "error"); }
+            finally { state.pdfBusy = false; updatePdfButtons(); }
+        }
+        async function runOcr() {
+            if (!state.selectedBook) return;
+            const logEl = $("ocrLog"); state.ocrBusy = true; updateOcrButtons(); resetProgress("ocrProgress", "ocrProgressBar", "ocrProgressLabel", "ocrProgressCount", "Preparing OCR..."); logEl.innerHTML = ""; addLog(logEl, `Starting OCR for ${state.selectedBook}`, "info");
+            try { const response = await fetch("/api/ocr", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ book_name: state.selectedBook }) });
+                await readSseStream(response, data => {
+                    if (data.type === "start") { $("ocrProgressLabel").textContent = `OCR ${data.book}`; $("ocrProgressCount").textContent = `0 / ${data.total}`; }
+                    else if (data.type === "processing") { $("ocrProgressLabel").textContent = `OCR ${data.page}`; $("ocrProgressCount").textContent = `${data.current} / ${data.total}`; }
+                    else if (data.type === "progress") { $("ocrProgressBar").style.width = `${Math.round((data.current / data.total) * 100)}%`; addLog(logEl, `OCR page ${data.current}/${data.total} done (${data.elapsed}s)`, ""); }
+                    else if (data.type === "error") { addLog(logEl, `OCR error: ${data.message}`, "error"); }
+                    else if (data.type === "done") { $("ocrProgressBar").style.width = "100%"; $("ocrProgressLabel").textContent = "OCR complete"; $("ocrProgressCount").textContent = `${data.total} / ${data.total}`; addLog(logEl, `Saved Markdown: ${data.output}`, "success"); addLog(logEl, "Use Download MD from the list to save the file.", "info"); }
+                });
+                await loadBooks(); await loadPdfs(); }
+            catch (error) { addLog(logEl, `OCR error: ${error.message}`, "error"); }
+            finally { state.ocrBusy = false; updateOcrButtons(); }
+        }
+        document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => { document.querySelectorAll(".tab").forEach(item => item.classList.remove("active")); document.querySelectorAll(".panel").forEach(panel => panel.classList.remove("active")); tab.classList.add("active"); $(`panel-${tab.dataset.tab}`).classList.add("active"); }));
+        $("btnChoosePdf").addEventListener("click", () => $("pdfUploadInput").click());
+        $("pdfUploadInput").addEventListener("change", event => { const file = event.target.files[0]; setSelectedFileName(file ? file.name : ""); });
+        $("btnUploadPdf").addEventListener("click", uploadPdf); $("btnRefreshPdfs").addEventListener("click", () => loadPdfs()); $("btnSplitPdf").addEventListener("click", runSplitOnly); $("btnPdfToMarkdown").addEventListener("click", runPdfToMarkdown); $("btnRunOcr").addEventListener("click", runOcr); $("btnRefreshBooks").addEventListener("click", () => loadBooks());
+        $("btnStartCapture").addEventListener("click", () => {
+            const bookName = $("captureBookName").value.trim(); if (!bookName) { alert("Enter a book name first."); return; }
+            alert("Run this in a terminal:\n\npython scroll_and_capture.py\n\n" + `Book name: ${bookName}\nMonitor: ${$("captureMonitor").value}\nDelay: ${$("captureDelay").value}s\nMax pages: ${$("captureMaxPages").value}\n\nUpdate scroll_and_capture.py if you need different defaults.`);
+        });
+        checkServer(); setInterval(checkServer, 30000); loadMonitors(); loadBooks(); loadPdfs(); updatePdfButtons(); updateOcrButtons(); setSelectedFileName("");
+    </script>
+</body>
+</html>

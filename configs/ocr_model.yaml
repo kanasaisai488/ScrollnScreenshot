@@ -1,0 +1,19 @@
+# OCR Model Configuration
+# Used by ocr_to_markdown.py and the web UI
+
+server_url: "http://127.0.0.1:8080"
+max_tokens: 4096
+temperature: 0.1
+timeout: 120
+
+prompt: |
+  Extract all text from this image exactly as it appears.
+  Preserve the original formatting, including:
+  - Headings and subheadings (use markdown heading levels)
+  - Paragraphs and line breaks
+  - Tables (format as markdown tables)
+  - Lists (bulleted or numbered)
+  - Bold, italic, and other emphasis
+  - Footnotes or annotations
+  Output clean, well-structured markdown. Do not add any commentary or explanation,
+  only output the extracted text content.

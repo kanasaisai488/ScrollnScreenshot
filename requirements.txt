@@ -1,0 +1,7 @@
+Pillow
+mss
+pyautogui
+requests
+Flask
+pymupdf
+PyYAML
